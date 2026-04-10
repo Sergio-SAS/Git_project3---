@@ -1,0 +1,29 @@
+# Python cache and virtual env
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+venv/
+.venv/
+
+# Environment and secrets
+env/
+credentials.json
+
+# Temporary and generated files
+temp_yandex.xlsx
+temp_google.xlsx
+clean_homework_result.xlsx
+clean_output.xlsx
+clean_logic_output.xlsx
+clean_unified_output.xlsx
+inspect_output.txt
+temp.txt
+temp_out.txt
+temp_script.py
+temp_script2.py
+
+# IDE/system files
+.DS_Store
+Thumbs.db

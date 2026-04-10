@@ -1,0 +1,6 @@
+pandas
+openpyxl
+yadisk
+requests
+google-api-python-client
+google-auth
