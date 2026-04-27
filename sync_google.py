@@ -11,7 +11,7 @@ except ImportError as exc:
         "pip install google-api-python-client google-auth"
     ) from exc
 
-from task_05_full_pipeline import process_all_sheets
+from services.normalize_service import normalize_uploaded_file
 
 SCOPES = ["https://www.googleapis.com/auth/drive"]
 
@@ -140,9 +140,15 @@ def main():
 
         source_meta = download_file_by_id(service, file_id, local_input_path)
 
-        print("Запуск локального пайплайна нормализации...")
-        process_all_sheets(local_input_path, local_output_path)
-        print("Локальная обработка завершена.")
+        print("Запуск backend-ядра нормализации...")
+        result_bytes, result_name = normalize_uploaded_file(
+            input_path=local_input_path,
+            platform="google",
+            user_id=file_id,
+        )
+        with open(local_output_path, "wb") as out_f:
+            out_f.write(result_bytes)
+        print(f"Локальная обработка завершена. Результат: {result_name}")
 
         print("Загрузка результата на Google Drive...")
         upload_result(

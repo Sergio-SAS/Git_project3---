@@ -1,13 +1,18 @@
-# Нормализация Excel из Яндекс.Диска и Google Drive
+# Нормализация Excel и чат-боты (Telegram / VK / MAX)
 
-Проект автоматизирует обработку многолистового Excel-файла: скачивает исходник из облака, прогоняет локальный пайплайн нормализации, загружает результат обратно в облако и удаляет временные файлы.
+Проект обрабатывает Excel-файл пользователя (`.xlsx`) через локальный пайплайн `task_05_full_pipeline.py` и возвращает нормализованный файл в тот же канал (Telegram или VK). Архитектура построена через единое backend-ядро в `services/`.
 
-## Что делает пайплайн
+## Возможности
 
-- Обрабатывает 5 рабочих листов (`1..5`) из исходного файла.
-- Для листов `1, 2, 3, 5` применяет форматную нормализацию (даты, телефоны, суммы, статусы, очистка).
-- Для листа `4` применяет логическую агрегацию заказов (`1 order_id = 1 строка`).
-- Сохраняет результат в `clean_homework_result.xlsx`.
+- Нормализация всех 5 листов входного файла (`homework_lesson13.xlsx`).
+- Единый сервис обработки для всех платформ (`services/normalize_service.py`).
+- Уникальное имя результата: `clean_<platform>_<user_id>_<YYYYMMDD_HHMMSS>.xlsx`.
+- Валидация входного файла: поддерживается только `.xlsx`.
+- Безопасная очистка временных файлов после каждого запроса.
+- Поддержка ботов:
+  - Telegram: готово.
+  - VK: готово.
+  - MAX: будет включен после добавления рабочего токена и подтверждения API.
 
 ## Установка
 
@@ -18,53 +23,86 @@
 pip install -r requirements.txt
 ```
 
-3. Создайте файл `env/.env` на основе `.env.example`.
+3. Создайте `env/.env`.
 
-## Настройка `env/.env`
+## Переменные окружения (`env/.env`)
 
-Пример переменных:
+Минимально необходимый пример:
 
 ```env
+# --- Общие ---
+BOT_REQUEST_TIMEOUT_SEC=20
+LOG_LEVEL=INFO
+
+# --- Telegram ---
+TELEGRAM_BOT_TOKEN=your_telegram_bot_token
+
+# --- VK ---
+VK_BOT_TOKEN=your_vk_group_token
+VK_GROUP_ID=your_vk_group_id
+
+# --- MAX (этап D, позже) ---
+MAX_BOT_TOKEN=will_be_added_later
+
+# --- Яндекс.Диск (опционально) ---
 YANDEX_API_KEY=your_yandex_oauth_token
 YANDEX_INPUT_PATH=/homework_lesson13.xlsx
 YANDEX_OUTPUT_FILENAME=clean_homework_result.xlsx
 
+# --- Google Drive (опционально) ---
 GOOGLE_CREDENTIALS_PATH=env/google-service-account.json
 GOOGLE_FILE_ID=your_google_file_id
 GOOGLE_OUTPUT_FILENAME=clean_homework_result.xlsx
 ```
 
-## Яндекс.Диск: получение OAuth-токена
+## Команды запуска ботов
 
-1. Перейдите в кабинет разработчика Яндекса: [https://oauth.yandex.ru/](https://oauth.yandex.ru/).
-2. Создайте приложение и запросите доступ к Яндекс.Диску.
-3. Получите OAuth-токен.
-4. Вставьте токен в `env/.env` в переменную `YANDEX_API_KEY`.
-5. Укажите путь к исходному файлу в `YANDEX_INPUT_PATH` (например, `/homework_lesson13.xlsx`).
-
-Запуск:
+Telegram:
 
 ```bash
-python sync_yandex.py
+python bots/telegram_bot.py
 ```
 
-## Google Drive: Service Account и `credentials.json`
-
-1. Откройте Google Cloud Console: [https://console.cloud.google.com/](https://console.cloud.google.com/).
-2. Создайте проект (или используйте существующий).
-3. Включите Google Drive API.
-4. Создайте Service Account.
-5. Сгенерируйте JSON-ключ и сохраните его в `env/` (например, `env/google-service-account.json`).
-6. Укажите путь к ключу в `GOOGLE_CREDENTIALS_PATH` и ID файла в `GOOGLE_FILE_ID` в `env/.env`.
-7. Обязательно расшарьте исходный файл/папку на email сервисного аккаунта (`client_email` из JSON-ключа), иначе скрипт не получит доступ.
-
-Запуск:
+VK:
 
 ```bash
-python sync_google.py
+python bots/vk_bot.py
 ```
 
-## Полезные замечания
+MAX (после этапа D):
 
-- Папка `env/` (включая `env/.env` и JSON-ключи) уже добавлена в `.gitignore`.
-- Временные локальные файлы (`temp_yandex.xlsx`, `temp_google.xlsx`) удаляются автоматически после завершения скриптов.
+```bash
+python bots/max_bot.py
+```
+
+## Локальный end-to-end тест (Telegram / VK)
+
+1. Заполните токены в `env/.env`.
+2. Установите зависимости: `pip install -r requirements.txt`.
+3. Запустите нужного бота:
+   - Telegram: `python bots/telegram_bot.py`
+   - VK: `python bots/vk_bot.py`
+4. Отправьте в бот файл `homework_lesson13.xlsx`.
+5. Убедитесь, что:
+   - бот принимает файл;
+   - бот присылает нормализованный `.xlsx` в тот же чат/диалог;
+   - имя результата имеет формат `clean_<platform>_<user_id>_<YYYYMMDD_HHMMSS>.xlsx`.
+
+## Типовые ошибки и что проверить
+
+- `Поддерживаются только файлы формата .xlsx`:
+  - отправлен не `.xlsx` файл.
+- `Превышено время обработки (20 сек)`:
+  - увеличьте `BOT_REQUEST_TIMEOUT_SEC` или протестируйте на меньшем файле.
+- `Не найден TELEGRAM_BOT_TOKEN` / `Не найден VK_BOT_TOKEN`:
+  - проверьте переменные в `env/.env`.
+- VK не отвечает:
+  - проверьте `VK_GROUP_ID`, права токена (`messages`, `docs`) и включенный Long Poll.
+
+## Дополнительно
+
+- Папка `env/` (включая `env/.env` и ключи) должна оставаться вне git.
+- Для теста лучше использовать файл `homework_lesson13.xlsx` из корня проекта.
+- Cloud-сценарии по-прежнему доступны:
+  - `python sync_yandex.py`
+  - `python sync_google.py`

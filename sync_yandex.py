@@ -9,7 +9,7 @@ except ImportError as exc:
         "Библиотека 'yadisk' не установлена. Установите ее командой: pip install yadisk"
     ) from exc
 
-from task_05_full_pipeline import process_all_sheets
+from services.normalize_service import normalize_uploaded_file
 
 
 def read_env_file(path=".env"):
@@ -100,9 +100,15 @@ def main():
         disk.download(remote_input_path, local_input_path)
         print("Скачивание завершено.")
 
-        print("Запуск локального пайплайна нормализации...")
-        process_all_sheets(local_input_path, local_output_path)
-        print("Локальная обработка завершена.")
+        print("Запуск backend-ядра нормализации...")
+        result_bytes, result_name = normalize_uploaded_file(
+            input_path=local_input_path,
+            platform="yandex",
+            user_id="disk_user",
+        )
+        with open(local_output_path, "wb") as out_f:
+            out_f.write(result_bytes)
+        print(f"Локальная обработка завершена. Результат: {result_name}")
 
         print(f"Загрузка результата: {local_output_path} -> {remote_output_path}")
         disk.upload(local_output_path, remote_output_path, overwrite=True)
